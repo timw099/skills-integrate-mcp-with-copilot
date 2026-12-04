@@ -5,7 +5,8 @@ A super simple FastAPI application that allows students to view and sign up for 
 ## Features
 
 - View all available extracurricular activities
-- Sign up for activities
+- View current participants without logging in
+- Sign up for and unregister students from activities as a teacher
 
 ## Getting Started
 
@@ -15,22 +16,36 @@ A super simple FastAPI application that allows students to view and sign up for 
    pip install fastapi uvicorn
    ```
 
-2. Run the application:
+2. Configure teacher authentication in the server environment. Set `TEACHER_CREDENTIALS` to a JSON object mapping each teacher username to a strong password, and generate a random session secret of at least 32 characters:
 
    ```
-   python app.py
+   export TEACHER_CREDENTIALS='{"teacher":"replace-with-a-strong-password"}'
+   export SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
    ```
 
-3. Open your browser and go to:
+   Configure credentials through your host's secret manager where possible. Do not commit credentials or store plaintext passwords in the repository. For local HTTP development only, set `COOKIE_SECURE=false`; keep the default `true` when serving the site over HTTPS.
+
+3. Run the application:
+
+   ```
+   uvicorn src.app:app --reload
+   ```
+
+4. Open your browser and go to:
+   - Activities page: http://localhost:8000/
    - API documentation: http://localhost:8000/docs
    - Alternative documentation: http://localhost:8000/redoc
 
 ## API Endpoints
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+| Method | Endpoint                                                          | Description                                                          |
+| ------ | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| GET    | `/activities`                                                     | Get all activities and their current participants                    |
+| GET    | `/auth/me`                                                        | Check whether the current browser has an authenticated teacher session |
+| POST   | `/auth/login`                                                     | Log in with the configured teacher username and password             |
+| POST   | `/auth/logout`                                                    | Log out and clear the teacher session cookie                          |
+| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up a student (teacher login required)                            |
+| DELETE | `/activities/{activity_name}/unregister?email=student@mergington.edu` | Unregister a student (teacher login required)                       |
 
 ## Data Model
 
